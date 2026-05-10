@@ -1,0 +1,1012 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>斯诺克记分牌</title>
+<style>
+  :root {
+    --bg: #1a1a2e;
+    --table-green: #0d5e3a;
+    --card-bg: #16213e;
+    --text: #e0e0e0;
+    --gold: #d4a843;
+    --red-ball: #e63946;
+    --yellow-ball: #f4d03f;
+    --green-ball: #27ae60;
+    --brown-ball: #8b5e3c;
+    --blue-ball: #2980b9;
+    --pink-ball: #e91e90;
+    --black-ball: #1a1a1a;
+    --player1: #4ea8de;
+    --player2: #f4845f;
+    --active-glow: 0 0 20px;
+    --radius: 12px;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans SC", sans-serif;
+    background: linear-gradient(135deg, #0f2027 0%, #203a43 50%, #2c5364 100%);
+    color: var(--text);
+    min-height: 100vh;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    padding: 10px;
+    -webkit-tap-highlight-color: transparent;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  .container {
+    width: 100%;
+    max-width: 520px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  /* Header */
+  .header {
+    text-align: center;
+    padding: 4px 0;
+  }
+  .header h1 {
+    font-size: 1.6rem;
+    font-weight: 700;
+    letter-spacing: 2px;
+    color: var(--gold);
+    text-shadow: 0 2px 8px rgba(212,168,67,0.3);
+  }
+  .header .subtitle {
+    font-size: 0.75rem;
+    color: #888;
+    letter-spacing: 1px;
+  }
+
+  /* Score Panel */
+  .score-panel {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    gap: 10px;
+    align-items: center;
+  }
+  .player-card {
+    background: var(--card-bg);
+    border-radius: var(--radius);
+    padding: 14px 12px;
+    text-align: center;
+    border: 2px solid transparent;
+    transition: all 0.3s ease;
+    cursor: pointer;
+    position: relative;
+    min-height: 100px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+  }
+  .player-card.active {
+    transform: scale(1.02);
+    z-index: 2;
+  }
+  .player-card.player1.active {
+    border-color: var(--player1);
+    box-shadow: var(--active-glow) rgba(78,168,222,0.4);
+  }
+  .player-card.player2.active {
+    border-color: var(--player2);
+    box-shadow: var(--active-glow) rgba(244,132,95,0.4);
+  }
+  .player-card .name-input {
+    background: transparent;
+    border: none;
+    border-bottom: 1px solid #444;
+    color: #ccc;
+    font-size: 0.95rem;
+    text-align: center;
+    padding: 4px 8px;
+    width: 100%;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+  .player-card .name-input:focus {
+    border-bottom-color: var(--gold);
+  }
+  .player-card .score {
+    font-size: 3rem;
+    font-weight: 800;
+    line-height: 1;
+    margin: 6px 0 2px;
+    font-variant-numeric: tabular-nums;
+    font-family: "SF Mono", "Cascadia Code", "Consolas", monospace;
+  }
+  .player1 .score { color: var(--player1); }
+  .player2 .score { color: var(--player2); }
+  .player-card .break-badge {
+    font-size: 0.8rem;
+    color: #999;
+    background: rgba(255,255,255,0.06);
+    border-radius: 20px;
+    padding: 2px 12px;
+    display: inline-block;
+    margin-top: 2px;
+    min-width: 60px;
+  }
+  .player-card .break-badge span {
+    color: var(--gold);
+    font-weight: 700;
+    font-size: 0.95rem;
+  }
+
+  .vs-divider {
+    font-size: 0.7rem;
+    color: #555;
+    font-weight: 700;
+    letter-spacing: 1px;
+    writing-mode: vertical-lr;
+    text-align: center;
+  }
+
+  /* Table Info */
+  .table-info {
+    background: var(--card-bg);
+    border-radius: var(--radius);
+    padding: 10px 16px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    font-size: 0.85rem;
+    color: #aaa;
+  }
+  .table-info .label {
+    color: #777;
+    font-size: 0.7rem;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+  }
+  .table-info .value {
+    color: #fff;
+    font-weight: 600;
+    font-size: 1rem;
+  }
+  .reds-left {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
+  .red-dots {
+    display: flex;
+    gap: 2px;
+    flex-wrap: wrap;
+    max-width: 120px;
+  }
+  .red-dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: var(--red-ball);
+    box-shadow: 0 0 6px rgba(230,57,70,0.5);
+  }
+  .phase-indicator {
+    background: rgba(212,168,67,0.15);
+    color: var(--gold);
+    padding: 4px 12px;
+    border-radius: 20px;
+    font-weight: 700;
+    font-size: 0.8rem;
+  }
+
+  /* Ball Selection */
+  .ball-section {
+    background: var(--card-bg);
+    border-radius: var(--radius);
+    padding: 14px;
+  }
+  .ball-section .section-title {
+    font-size: 0.7rem;
+    color: #666;
+    text-transform: uppercase;
+    letter-spacing: 2px;
+    margin-bottom: 10px;
+    text-align: center;
+  }
+  .ball-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px;
+  }
+  .ball-btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 14px 8px;
+    border-radius: var(--radius);
+    border: 2px solid rgba(255,255,255,0.1);
+    background: rgba(255,255,255,0.04);
+    color: #fff;
+    font-size: 1rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.15s ease;
+    position: relative;
+    min-height: 52px;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .ball-btn:active {
+    transform: scale(0.96);
+    transition: transform 0.05s;
+  }
+  .ball-btn .dot {
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    flex-shrink: 0;
+    box-shadow: inset -3px -3px 6px rgba(0,0,0,0.4), inset 3px 3px 6px rgba(255,255,255,0.2);
+  }
+  .ball-btn .dot.red { background: var(--red-ball); }
+  .ball-btn .dot.yellow { background: var(--yellow-ball); }
+  .ball-btn .dot.green { background: var(--green-ball); }
+  .ball-btn .dot.brown { background: var(--brown-ball); }
+  .ball-btn .dot.blue { background: var(--blue-ball); }
+  .ball-btn .dot.pink { background: var(--pink-ball); }
+  .ball-btn .dot.black { background: #333; border: 1px solid #555; }
+  .ball-btn:disabled {
+    opacity: 0.25;
+    pointer-events: none;
+  }
+  .ball-btn.available {
+    border-color: rgba(255,255,255,0.25);
+    background: rgba(255,255,255,0.08);
+  }
+  .ball-btn.required {
+    border-color: var(--gold);
+    background: rgba(212,168,67,0.12);
+    animation: pulse 1.5s infinite;
+  }
+  @keyframes pulse {
+    0%, 100% { box-shadow: 0 0 0 0 rgba(212,168,67,0.3); }
+    50% { box-shadow: 0 0 0 8px rgba(212,168,67,0); }
+  }
+
+  /* Action Buttons */
+  .action-row {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+  }
+  .action-btn {
+    padding: 14px 10px;
+    border-radius: var(--radius);
+    border: 1px solid rgba(255,255,255,0.1);
+    background: var(--card-bg);
+    color: #ccc;
+    font-size: 0.9rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.15s ease;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .action-btn:active {
+    transform: scale(0.96);
+    transition: transform 0.05s;
+  }
+  .action-btn.foul { color: #e74c3c; border-color: rgba(231,76,60,0.3); }
+  .action-btn.foul:hover { background: rgba(231,76,60,0.1); }
+  .action-btn.miss { color: #f39c12; border-color: rgba(243,156,18,0.3); }
+  .action-btn.miss:hover { background: rgba(243,156,18,0.1); }
+  .action-btn.safety { color: #3498db; border-color: rgba(52,152,219,0.3); }
+  .action-btn.safety:hover { background: rgba(52,152,219,0.1); }
+
+  /* Foul submenu */
+  .foul-menu {
+    display: none;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 6px;
+    padding: 10px;
+    background: rgba(231,76,60,0.08);
+    border-radius: var(--radius);
+    border: 1px solid rgba(231,76,60,0.2);
+  }
+  .foul-menu.show { display: grid; }
+  .foul-val {
+    padding: 10px 6px;
+    border-radius: 8px;
+    border: 1px solid rgba(231,76,60,0.3);
+    background: transparent;
+    color: #e74c3c;
+    font-weight: 700;
+    font-size: 0.9rem;
+    cursor: pointer;
+    transition: all 0.1s ease;
+    text-align: center;
+  }
+  .foul-val:active { background: rgba(231,76,60,0.2); }
+
+  /* Frame Buttons */
+  .frame-row {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 8px;
+  }
+  .frame-btn {
+    padding: 12px;
+    border-radius: var(--radius);
+    border: 1px solid rgba(255,255,255,0.08);
+    background: rgba(255,255,255,0.03);
+    color: #999;
+    font-size: 0.85rem;
+    cursor: pointer;
+    transition: all 0.15s ease;
+    text-align: center;
+    font-weight: 600;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .frame-btn:active { background: rgba(255,255,255,0.06); }
+  .frame-btn.undo { color: #95a5a6; }
+  .frame-btn.new-frame { color: var(--gold); }
+  .frame-btn.concede { color: #e74c3c; }
+
+  /* History */
+  .history {
+    background: var(--card-bg);
+    border-radius: var(--radius);
+    padding: 12px 14px;
+    max-height: 160px;
+    overflow-y: auto;
+    font-size: 0.8rem;
+    color: #777;
+  }
+  .history .history-title {
+    font-size: 0.65rem;
+    color: #555;
+    letter-spacing: 1px;
+    margin-bottom: 6px;
+  }
+  .history .entry {
+    padding: 3px 0;
+    border-bottom: 1px solid rgba(255,255,255,0.03);
+    display: flex;
+    justify-content: space-between;
+  }
+  .history .entry .p1 { color: var(--player1); }
+  .history .entry .p2 { color: var(--player2); }
+  .history .entry .act { color: #888; }
+  .history:empty::after {
+    content: '暂无记录';
+    display: block;
+    text-align: center;
+    color: #444;
+    padding: 10px;
+  }
+
+  /* Modal / Toast */
+  .toast {
+    position: fixed;
+    top: 20px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: #222;
+    color: #fff;
+    padding: 10px 24px;
+    border-radius: 30px;
+    font-weight: 700;
+    font-size: 0.9rem;
+    z-index: 100;
+    opacity: 0;
+    transition: opacity 0.3s ease;
+    pointer-events: none;
+    border: 1px solid #444;
+  }
+  .toast.show { opacity: 1; }
+
+  /* Frame score badge */
+  .frame-score {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+  }
+
+  @media (max-width: 400px) {
+    .ball-grid { grid-template-columns: repeat(3, 1fr); }
+    .ball-btn { padding: 12px 6px; font-size: 0.9rem; }
+    .player-card .score { font-size: 2.4rem; }
+    .header h1 { font-size: 1.3rem; }
+  }
+
+  @media (min-width: 768px) {
+    .ball-btn { padding: 16px 12px; }
+    .ball-grid { gap: 10px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="container">
+  <div class="header">
+    <h1>斯诺克记分牌</h1>
+  </div>
+
+  <!-- Players -->
+  <div class="score-panel" id="scorePanel">
+    <div class="player-card player1 active" id="player1Card">
+      <input class="name-input" id="player1Name" value="选手一" maxlength="10">
+      <div class="score" id="player1Score">0</div>
+      <div class="break-badge">本杆 <span id="player1Break">0</span></div>
+    </div>
+    <div class="vs-divider">VS</div>
+    <div class="player-card player2" id="player2Card">
+      <input class="name-input" id="player2Name" value="选手二" maxlength="10">
+      <div class="score" id="player2Score">0</div>
+      <div class="break-badge">本杆 <span id="player2Break">0</span></div>
+    </div>
+  </div>
+
+  <!-- Table Info -->
+  <div class="table-info">
+    <div>
+      <div class="label">剩余红球</div>
+      <div class="reds-left">
+        <span class="value" id="redsCount">15</span>
+        <div class="red-dots" id="redDots"></div>
+      </div>
+    </div>
+    <div style="text-align:center">
+      <div class="label">当前阶段</div>
+      <span class="phase-indicator" id="phaseLabel">击打红球</span>
+    </div>
+    <div style="text-align:right">
+      <div class="label">总分差</div>
+      <div class="value" id="diffDisplay">0</div>
+    </div>
+  </div>
+
+  <!-- Ball Buttons -->
+  <div class="ball-section">
+    <div class="section-title">得分入袋</div>
+    <div class="ball-grid" id="ballGrid">
+      <button class="ball-btn available" data-ball="red" data-points="1">
+        <span class="dot red"></span> 红球
+      </button>
+      <button class="ball-btn" data-ball="yellow" data-points="2">
+        <span class="dot yellow"></span> 黄球
+      </button>
+      <button class="ball-btn" data-ball="green" data-points="3">
+        <span class="dot green"></span> 绿球
+      </button>
+      <button class="ball-btn" data-ball="brown" data-points="4">
+        <span class="dot brown"></span> 棕球
+      </button>
+      <button class="ball-btn" data-ball="blue" data-points="5">
+        <span class="dot blue"></span> 蓝球
+      </button>
+      <button class="ball-btn" data-ball="pink" data-points="6">
+        <span class="dot pink"></span> 粉球
+      </button>
+      <button class="ball-btn" data-ball="black" data-points="7">
+        <span class="dot black"></span> 黑球
+      </button>
+    </div>
+  </div>
+
+  <!-- Actions -->
+  <div class="action-row">
+    <button class="action-btn foul" id="btnFoul">犯规</button>
+    <button class="action-btn miss" id="btnMiss">交换球权</button>
+    <button class="action-btn safety" id="btnSafety">安全球</button>
+  </div>
+
+  <div class="foul-menu" id="foulMenu">
+    <button class="foul-val" data-foul="4">罚 4 分</button>
+    <button class="foul-val" data-foul="5">罚 5 分</button>
+    <button class="foul-val" data-foul="6">罚 6 分</button>
+    <button class="foul-val" data-foul="7">罚 7 分</button>
+  </div>
+
+  <!-- Frame Controls -->
+  <div class="frame-row">
+    <button class="frame-btn undo" id="btnUndo">撤销</button>
+    <button class="frame-btn new-frame" id="btnNewFrame">新一局</button>
+    <button class="frame-btn concede" id="btnConcede">认输</button>
+  </div>
+
+  <!-- History -->
+  <div class="history" id="history"></div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(function() {
+  // ── State ────────────────────────────────────────────────
+  const COLORS_ORDER = ['yellow', 'green', 'brown', 'blue', 'pink', 'black'];
+  const COLOR_POINTS = { yellow: 2, green: 3, brown: 4, blue: 5, pink: 6, black: 7 };
+
+  let state = resetState();
+
+  function resetState() {
+    return {
+      redsRemaining: 15,
+      colorsOnTable: new Set(COLORS_ORDER),       // in red phase, colors are re-spotted
+      colorsInSequence: new Set(COLORS_ORDER),     // for colors-only phase (not re-spotted)
+      currentPlayer: 0,       // 0 or 1
+      scores: [0, 0],
+      currentBreak: 0,
+      phase: 'red',           // 'red' | 'color-nominated' | 'colors-only'
+      nextColor: 'yellow',    // used in colors-only phase
+      gameOver: false,
+      history: [],
+      framesWon: [0, 0],
+      // snapshot for undo
+      undoStack: [],
+    };
+  }
+
+  function snapshot(label) {
+    state.undoStack.push({
+      redsRemaining: state.redsRemaining,
+      colorsOnTable: new Set(state.colorsOnTable),
+      colorsInSequence: new Set(state.colorsInSequence),
+      currentPlayer: state.currentPlayer,
+      scores: [...state.scores],
+      currentBreak: state.currentBreak,
+      phase: state.phase,
+      nextColor: state.nextColor,
+      gameOver: state.gameOver,
+      label: label,
+    });
+    // Keep last 50 snapshots
+    if (state.undoStack.length > 50) state.undoStack.shift();
+  }
+
+  function undo() {
+    if (state.undoStack.length === 0) return false;
+    const prev = state.undoStack.pop();
+    state.redsRemaining = prev.redsRemaining;
+    state.colorsOnTable = prev.colorsOnTable;
+    state.colorsInSequence = prev.colorsInSequence;
+    state.currentPlayer = prev.currentPlayer;
+    state.scores = prev.scores;
+    state.currentBreak = prev.currentBreak;
+    state.phase = prev.phase;
+    state.nextColor = prev.nextColor;
+    state.gameOver = prev.gameOver;
+    render();
+    return true;
+  }
+
+  // ── Game Logic ───────────────────────────────────────────
+  function getOtherPlayer() { return state.currentPlayer === 0 ? 1 : 0; }
+
+  function getBallOn() {
+    if (state.phase === 'red') return 'red';
+    if (state.phase === 'color-nominated') return 'any-color';
+    return state.nextColor; // colors-only
+  }
+
+  function isBallAvailable(ball) {
+    if (state.gameOver) return false;
+    if (state.phase === 'red') return ball === 'red';
+    if (state.phase === 'color-nominated') {
+      return ball !== 'red' && state.colorsOnTable.has(ball);
+    }
+    // colors-only
+    return ball === state.nextColor && state.colorsInSequence.has(ball);
+  }
+
+  function potBall(ball) {
+    if (!isBallAvailable(ball)) return;
+
+    snapshot('pot ' + ball);
+    const points = ball === 'red' ? 1 : COLOR_POINTS[ball];
+    state.scores[state.currentPlayer] += points;
+    state.currentBreak += points;
+
+    if (ball === 'red') {
+      state.redsRemaining--;
+      if (state.redsRemaining === 0) {
+        // Last red potted, player must pot a color next (which is re-spotted)
+        state.phase = 'color-nominated';
+      } else {
+        state.phase = 'color-nominated';
+      }
+    } else {
+      // Color potted
+      if (state.phase === 'color-nominated') {
+        // In red phase, colors are re-spotted → stays on table
+        // (colorsOnTable unchanged)
+        if (state.redsRemaining === 0) {
+          // All reds gone, now go to colors-only phase
+          state.phase = 'colors-only';
+          state.nextColor = 'yellow';
+          // In colors-only phase, the color just potted is removed
+          state.colorsInSequence.delete(ball);
+          // Sync: remove from colorsOnTable too
+          state.colorsOnTable.delete(ball);
+          // Advance nextColor past any already-removed colors
+          advanceNextColor();
+        } else {
+          state.phase = 'red';
+        }
+      } else if (state.phase === 'colors-only') {
+        // Color removed permanently
+        state.colorsInSequence.delete(ball);
+        state.colorsOnTable.delete(ball);
+        advanceNextColor();
+        if (ball === 'black') {
+          endFrame();
+          return;
+        }
+      }
+    }
+
+    addHistory('pot', ball, points);
+    render();
+  }
+
+  function advanceNextColor() {
+    for (const c of COLORS_ORDER) {
+      if (state.colorsInSequence.has(c)) {
+        state.nextColor = c;
+        return;
+      }
+    }
+    // All colors potted (shouldn't happen, black ends frame)
+    state.nextColor = null;
+  }
+
+  function commitFoul(foulValue) {
+    if (state.gameOver) return;
+    snapshot('foul ' + foulValue);
+    addHistory('foul', null, foulValue);
+    const other = getOtherPlayer();
+    state.scores[other] += foulValue;
+    state.currentBreak = 0;
+    switchPlayer();
+    render();
+    document.getElementById('foulMenu').classList.remove('show');
+  }
+
+  function playMiss() {
+    if (state.gameOver) return;
+    snapshot('miss');
+    addHistory('miss', null, 0);
+    state.currentBreak = 0;
+    switchPlayer();
+    render();
+  }
+
+  function playSafety() {
+    if (state.gameOver) return;
+    snapshot('safety');
+    addHistory('safety', null, 0);
+    state.currentBreak = 0;
+    switchPlayer();
+    render();
+  }
+
+  function switchPlayer() {
+    state.currentPlayer = getOtherPlayer();
+    state.currentBreak = 0;
+    // After a switch, determine the correct phase
+    if (state.redsRemaining === 0) {
+      state.phase = 'colors-only';
+      state.nextColor = 'yellow';
+      advanceNextColor();
+    } else {
+      state.phase = 'red';
+    }
+  }
+
+  function endFrame() {
+    state.gameOver = true;
+    state.currentBreak = 0;
+    const winner = state.scores[0] > state.scores[1] ? 0 : (state.scores[1] > state.scores[0] ? 1 : -1);
+    if (winner >= 0) {
+      state.framesWon[winner]++;
+    }
+    addHistory('frame', null, 0);
+    render();
+    const p1n = getPlayerName(0);
+    const p2n = getPlayerName(1);
+    if (winner >= 0) {
+      const wname = winner === 0 ? p1n : p2n;
+      const diff = Math.abs(state.scores[0] - state.scores[1]);
+      showToast(wname + ' 赢得本局！ (分差 ' + diff + ')');
+    } else {
+      showToast('平局！');
+    }
+  }
+
+  function concedeFrame() {
+    if (state.gameOver) return;
+    snapshot('concede');
+    const other = getOtherPlayer();
+    state.framesWon[other]++;
+    state.gameOver = true;
+    state.currentBreak = 0;
+    addHistory('concede', null, 0);
+    render();
+    showToast(getPlayerName(other) + ' 获胜（对手认输）');
+  }
+
+  function newFrame() {
+    const oldFrames = [...state.framesWon];
+    state = resetState();
+    state.framesWon = oldFrames;
+    render();
+    showToast('新一局开始');
+  }
+
+  function addHistory(action, ball, points) {
+    const now = new Date();
+    const time = now.getHours().toString().padStart(2,'0') + ':' +
+                 now.getMinutes().toString().padStart(2,'0');
+    let desc = '';
+    if (action === 'pot') {
+      const ballNames = { red: '红', yellow: '黄', green: '绿', brown: '棕', blue: '蓝', pink: '粉', black: '黑' };
+      desc = (state.currentPlayer === 0 ? getPlayerName(0) : getPlayerName(1)) +
+             ' 打进' + (ballNames[ball] || ball) + '球 +' + points;
+    } else if (action === 'foul') {
+      desc = (state.currentPlayer === 0 ? getPlayerName(0) : getPlayerName(1)) +
+             ' 犯规，对手 +' + points;
+    } else if (action === 'miss') {
+      desc = (state.currentPlayer === 0 ? getPlayerName(0) : getPlayerName(1)) + ' 交换球权';
+    } else if (action === 'safety') {
+      desc = (state.currentPlayer === 0 ? getPlayerName(0) : getPlayerName(1)) + ' 安全球';
+    } else if (action === 'frame') {
+      desc = '═══ 本局结束 ═══';
+    } else if (action === 'concede') {
+      desc = (state.currentPlayer === 0 ? getPlayerName(0) : getPlayerName(1)) + ' 认输';
+    }
+    state.history.push({ time, desc, p: state.currentPlayer });
+    // Keep last 30 entries
+    if (state.history.length > 30) state.history.shift();
+  }
+
+  function getPlayerName(idx) {
+    const el = document.getElementById(idx === 0 ? 'player1Name' : 'player2Name');
+    return el.value.trim() || ('选手' + (idx === 0 ? '一' : '二'));
+  }
+
+  // ── Render ───────────────────────────────────────────────
+  function render() {
+    const p = state.currentPlayer;
+
+    // Scores & breaks
+    document.getElementById('player1Score').textContent = state.scores[0];
+    document.getElementById('player2Score').textContent = state.scores[1];
+    document.getElementById('player1Break').textContent = p === 0 ? state.currentBreak : 0;
+    document.getElementById('player2Break').textContent = p === 1 ? state.currentBreak : 0;
+
+    // Active player
+    const card1 = document.getElementById('player1Card');
+    const card2 = document.getElementById('player2Card');
+    card1.classList.toggle('active', p === 0);
+    card2.classList.toggle('active', p === 1);
+
+    // Frame score display
+    const p1n = getPlayerName(0);
+    const p2n = getPlayerName(1);
+    document.getElementById('player1Name').style.color = p === 0 ? '#4ea8de' : '#aaa';
+    document.getElementById('player2Name').style.color = p === 1 ? '#f4845f' : '#aaa';
+
+    // Reds
+    document.getElementById('redsCount').textContent = state.redsRemaining;
+    const redDots = document.getElementById('redDots');
+    redDots.innerHTML = '';
+    for (let i = 0; i < state.redsRemaining; i++) {
+      const dot = document.createElement('span');
+      dot.className = 'red-dot';
+      redDots.appendChild(dot);
+    }
+
+    // Phase label
+    const phaseLabel = document.getElementById('phaseLabel');
+    if (state.gameOver) {
+      phaseLabel.textContent = state.scores[0] > state.scores[1] ? p1n + ' 胜' :
+                               (state.scores[1] > state.scores[0] ? p2n + ' 胜' : '平局');
+      phaseLabel.style.background = 'rgba(255,255,255,0.08)';
+      phaseLabel.style.color = '#fff';
+    } else if (state.phase === 'red') {
+      phaseLabel.textContent = '击打红球';
+      phaseLabel.style.background = '';
+      phaseLabel.style.color = '';
+    } else if (state.phase === 'color-nominated') {
+      phaseLabel.textContent = '击打彩球';
+      phaseLabel.style.background = 'rgba(212,168,67,0.15)';
+      phaseLabel.style.color = '#d4a843';
+    } else {
+      const cn = { yellow: '黄', green: '绿', brown: '棕', blue: '蓝', pink: '粉', black: '黑' };
+      phaseLabel.textContent = '击打' + (cn[state.nextColor] || '') + '球';
+      phaseLabel.style.background = 'rgba(212,168,67,0.15)';
+      phaseLabel.style.color = '#d4a843';
+    }
+
+    // Score diff
+    const diff = Math.abs(state.scores[0] - state.scores[1]);
+    document.getElementById('diffDisplay').textContent = diff;
+
+    // Ball buttons
+    const buttons = document.querySelectorAll('.ball-btn');
+    buttons.forEach(btn => {
+      const ball = btn.dataset.ball;
+      btn.classList.remove('available', 'required');
+      btn.disabled = false;
+
+      if (state.gameOver) {
+        btn.disabled = true;
+        return;
+      }
+
+      const ballOn = getBallOn();
+      if (ball === ballOn || (ballOn === 'any-color' && ball !== 'red' && state.colorsOnTable.has(ball))) {
+        btn.classList.add('required');
+      } else if (isBallAvailable(ball)) {
+        btn.classList.add('available');
+      } else {
+        btn.disabled = true;
+      }
+
+      // Hide red button when no reds left
+      if (ball === 'red' && state.redsRemaining === 0) {
+        btn.disabled = true;
+      }
+    });
+
+    // Frame scores in player cards (show frames won)
+    const fw1 = state.framesWon[0];
+    const fw2 = state.framesWon[1];
+    if (fw1 > 0 || fw2 > 0) {
+      document.getElementById('player1Score').textContent = state.scores[0] + ' (' + fw1 + '局)';
+      document.getElementById('player2Score').textContent = state.scores[1] + ' (' + fw2 + '局)';
+    }
+
+    // History
+    const historyEl = document.getElementById('history');
+    historyEl.innerHTML = '<div class="history-title">操作记录</div>';
+    state.history.slice().reverse().forEach(e => {
+      const div = document.createElement('div');
+      div.className = 'entry';
+      div.innerHTML = '<span>' + e.time + '</span><span class="act">' + e.desc + '</span>';
+      historyEl.appendChild(div);
+    });
+
+    // Update player names in cards
+    document.getElementById('player1Name').value = getPlayerName(0);
+    document.getElementById('player2Name').value = getPlayerName(1);
+  }
+
+  function showToast(msg) {
+    const toast = document.getElementById('toast');
+    toast.textContent = msg;
+    toast.classList.add('show');
+    clearTimeout(toast._timeout);
+    toast._timeout = setTimeout(() => toast.classList.remove('show'), 2000);
+  }
+
+  // ── Event Bindings ───────────────────────────────────────
+  // Ball buttons
+  document.getElementById('ballGrid').addEventListener('click', e => {
+    const btn = e.target.closest('.ball-btn');
+    if (!btn || btn.disabled) return;
+    const ball = btn.dataset.ball;
+    if (!isBallAvailable(ball)) return;
+    potBall(ball);
+  });
+
+  // Foul button
+  document.getElementById('btnFoul').addEventListener('click', () => {
+    if (state.gameOver) return;
+    document.getElementById('foulMenu').classList.toggle('show');
+  });
+
+  // Foul value buttons
+  document.getElementById('foulMenu').addEventListener('click', e => {
+    const btn = e.target.closest('.foul-val');
+    if (!btn) return;
+    const val = parseInt(btn.dataset.foul);
+    commitFoul(val);
+  });
+
+  // Miss button
+  document.getElementById('btnMiss').addEventListener('click', playMiss);
+
+  // Safety button
+  document.getElementById('btnSafety').addEventListener('click', playSafety);
+
+  // Undo
+  document.getElementById('btnUndo').addEventListener('click', () => {
+    if (!undo()) {
+      showToast('没有可撤销的操作');
+    }
+  });
+
+  // New frame
+  document.getElementById('btnNewFrame').addEventListener('click', () => {
+    if (!state.gameOver && (state.scores[0] > 0 || state.scores[1] > 0)) {
+      if (!confirm('确定要开始新一局吗？当前比分将被重置。')) return;
+    }
+    newFrame();
+  });
+
+  // Concede
+  document.getElementById('btnConcede').addEventListener('click', () => {
+    if (state.gameOver) return;
+    if (!confirm('确定要认输吗？')) return;
+    concedeFrame();
+  });
+
+  // Player card click to switch (convenience)
+  document.getElementById('player1Card').addEventListener('click', e => {
+    if (e.target.tagName === 'INPUT') return; // don't steal input focus
+    if (!state.gameOver) playMiss();
+  });
+  document.getElementById('player2Card').addEventListener('click', e => {
+    if (e.target.tagName === 'INPUT') return;
+    if (!state.gameOver) playMiss();
+  });
+
+  // Name changes
+  document.getElementById('player1Name').addEventListener('input', render);
+  document.getElementById('player2Name').addEventListener('input', render);
+
+  // Close foul menu when clicking elsewhere
+  document.addEventListener('click', e => {
+    if (!e.target.closest('#foulMenu') && !e.target.closest('#btnFoul')) {
+      document.getElementById('foulMenu').classList.remove('show');
+    }
+  });
+
+  // Keyboard shortcuts
+  document.addEventListener('keydown', e => {
+    if (e.target.tagName === 'INPUT') return;
+    const key = e.key.toLowerCase();
+    if (key === 'r') { if (isBallAvailable('red')) potBall('red'); }
+    else if (key === 'y') { potBallIfAvailable('yellow'); }
+    else if (key === 'g') { potBallIfAvailable('green'); }
+    else if (key === 'b') {
+      if (!e.shiftKey) potBallIfAvailable('brown');
+      else potBallIfAvailable('blue');
+    }
+    else if (key === 'l') { potBallIfAvailable('blue'); }
+    else if (key === 'p') { potBallIfAvailable('pink'); }
+    else if (key === 'k') { potBallIfAvailable('black'); }
+    else if (key === 'z' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); undo(); }
+    else if (key === 'f') { document.getElementById('foulMenu').classList.toggle('show'); }
+    else if (key === 'm') { playMiss(); }
+    else if (key === 's') { playSafety(); }
+    else if (key === 'n') { newFrame(); }
+    else if (key === '1') { commitFoul(4); }
+    else if (key === '2') { commitFoul(5); }
+    else if (key === '3') { commitFoul(6); }
+    else if (key === '4') { commitFoul(7); }
+  });
+
+  function potBallIfAvailable(ball) {
+    if (isBallAvailable(ball)) potBall(ball);
+  }
+
+  // ── Init ─────────────────────────────────────────────────
+  render();
+  // Ensure names sync on init
+  document.getElementById('player1Name').value = '选手一';
+  document.getElementById('player2Name').value = '选手二';
+  render();
+
+  console.log('斯诺克记分牌已就绪');
+  console.log('键盘快捷键: R=红球 Y=黄 G=绿 B=棕 L=蓝 P=粉 K=黑');
+  console.log('  F=犯规菜单 M=交换球权 S=安全球 N=新一局');
+  console.log('  Ctrl+Z=撤销 1-4=罚分档位');
+})();
+</script>
+</body>
+</html>
